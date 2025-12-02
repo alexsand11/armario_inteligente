@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Armário Inteligente - Controle de Ferramentas</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Armário Inteligente</h1>
+            <p>Sistema de Controle de Ferramentas</p>
+        </div>
+        
+        <div class="card">
+            <h2>Como deseja acessar?</h2>
+            
+            <button onclick="acessoRapido()" class="btn btn-primary btn-large">
+                🪪 Acesso Rápido (Crachá)
+            </button>
+            
+            <button onclick="window.location.href='login.html'" class="btn btn-secondary btn-large">
+                🔐 Login Manual
+            </button>
+            
+            <div class="backup-info">
+                <small>💡 Dica: Faça backup regularmente para não perder dados</small>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>📊 Status do Sistema</h3>
+            <div id="status-sistema">
+                <p>Carregando...</p>
+            </div>
+            
+            <button onclick="window.location.href='backup.html'" class="btn btn-outline">
+                💾 Gerenciar Backups
+            </button>
+        </div>
+    </div>
+
+    <script src="js/database.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Inicializar sistema
+        document.addEventListener('DOMContentLoaded', function() {
+            inicializarSistema();
+            atualizarStatusSistema();
+        });
+
+        function acessoRapido() {
+            // Login automático com usuário "Crachá"
+            const sucesso = loginRapido();
+            if (sucesso) {
+                window.location.href = 'painel.html';
+            } else {
+                alert('Usuário de acesso rápido não configurado!');
+            }
+        }
+
+        function atualizarStatusSistema() {
+            const db = new Database();
+            const statusElement = document.getElementById('status-sistema');
+            
+            const usuarios = db.getUsuarios().length;
+            const ferramentas = db.getFerramentas().length;
+            const movimentacoes = db.getMovimentacoes().length;
+            const ultimoBackup = db.getUltimoBackup();
+            
+            let statusHTML = `
+                <p><strong>Usuários:</strong> ${usuarios} cadastrados</p>
+                <p><strong>Ferramentas:</strong> ${ferramentas} no sistema</p>
+                <p><strong>Movimentações:</strong> ${movimentacoes} registros</p>
+            `;
+            
+            if (ultimoBackup) {
+                const dias = Math.floor((Date.now() - ultimoBackup) / (1000 * 3600 * 24));
+                statusHTML += `<p><strong>Último backup:</strong> ${dias} dias atrás</p>`;
+                
+                if (dias > 7) {
+                    statusHTML += `<p style="color: #e74c3c;">⚠️ Faça backup para não perder dados!</p>`;
+                }
+            } else {
+                statusHTML += `<p style="color: #e74c3c;">⚠️ Nenhum backup realizado ainda</p>`;
+            }
+            
+            statusElement.innerHTML = statusHTML;
+        }
+    </script>
+</body>
+</html>

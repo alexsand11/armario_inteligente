@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios - Armário Inteligente</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .relatorios-header {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .filtros {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .filtro-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: end; /* CORREÇÃO: Alinha na base */
+        }
+        
+        .form-group {
+            margin-bottom: 0; /* CORREÇÃO: Remove margem inferior */
+            display: flex;
+            flex-direction: column;
+            height: 100%; /* CORREÇÃO: Ocupa altura total */
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .acoes-filtro {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            align-items: flex-end;
+            margin-top: auto; /* CORREÇÃO: Empurra para baixo */
+            height: 100%; /* CORREÇÃO: Ocupa altura total */
+        }
+        
+        .acoes-filtro .btn {
+            height: 42px; /* CORREÇÃO: Altura consistente com inputs */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap; /* CORREÇÃO: Não quebra texto */
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+            position: sticky;
+            top: 0;
+        }
+        
+        .table-container {
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+        
+        .retirada {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .devolucao {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-admin {
+            background: #ffeaa7;
+            color: #e17055;
+        }
+        
+        .badge-user {
+            background: #dfe6e9;
+            color: #636e72;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state i {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .filtro-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .form-group {
+                margin-bottom: 15px; /* CORREÇÃO: Restaura margem no mobile */
+            }
+            
+            .acoes-filtro {
+                justify-content: stretch; /* CORREÇÃO: Ocupa largura total */
+                margin-top: 0;
+            }
+            
+            .acoes-filtro .btn {
+                flex: 1; /* CORREÇÃO: Botões com largura igual */
+                min-width: auto;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho -->
+        <div class="relatorios-header">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h1>📊 Relatórios Detalhados</h1>
+                    <p>Histórico completo de movimentações</p>
+                </div>
+                <div>
+                    <button onclick="window.location.href='admin.html'" class="btn btn-outline">
+                        ← Voltar ao Admin
+                    </button>
+                    <button onclick="window.location.href='painel.html'" class="btn btn-primary">
+                        🎛️ Painel Principal
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verificar permissões -->
+        <div id="acessoNegado" class="card error hidden">
+            <h2>⛔ Acesso Negado</h2>
+            <p>Você não tem permissão para acessar esta página.</p>
+            <button onclick="window.location.href='painel.html'" class="btn btn-primary">
+                Voltar ao Painel
+            </button>
+        </div>
+
+        <div id="conteudoRelatorios" class="hidden">
+            <!-- Estatísticas -->
+            <div class="card">
+                <h2>📈 Estatísticas Gerais</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" style="color: #3498db;" id="totalMovimentacoes">0</div>
+                        <div class="stat-label">Total de Movimentações</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" style="color: #e74c3c;" id="totalRetiradas">0</div>
+                        <div class="stat-label">Retiradas</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" style="color: #27ae60;" id="totalDevolucoes">0</div>
+                        <div class="stat-label">Devoluções</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" style="color: #f39c12;" id="saldoUso">0</div>
+                        <div class="stat-label">Saldo em Uso</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="card">
+                <h2>🔍 Filtros</h2>
+                <div class="filtros">
+                    <form id="formFiltros">
+                        <div class="filtro-row">
+                            <div class="form-group">
+                                <label for="filtroFerramenta">Ferramenta:</label>
+                                <select id="filtroFerramenta">
+                                    <option value="">Todas as ferramentas</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="filtroUsuario">Usuário:</label>
+                                <select id="filtroUsuario">
+                                    <option value="">Todos os usuários</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="filtroTipo">Tipo:</label>
+                                <select id="filtroTipo">
+                                    <option value="">Todos os tipos</option>
+                                    <option value="retirada">Retirada</option>
+                                    <option value="devolucao">Devolução</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="filtro-row">
+                            <div class="form-group">
+                                <label for="filtroDataInicio">Data Início:</label>
+                                <input type="date" id="filtroDataInicio">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="filtroDataFim">Data Fim:</label>
+                                <input type="date" id="filtroDataFim">
+                            </div>
+                            
+                            <!-- CORREÇÃO: Grupo de ações com label invisível para alinhamento -->
+                            <div class="form-group">
+                                <label style="visibility: hidden; height: 0;">Ações</label>
+                                <div class="acoes-filtro">
+                                    <button type="submit" class="btn btn-success">
+                                        🔍 Aplicar Filtros
+                                    </button>
+                                    <button type="button" onclick="limparFiltros()" class="btn btn-outline">
+                                        🗑️ Limpar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Histórico -->
+            <div class="card">
+                <h2>📋 Histórico de Movimentações</h2>
+                <p>Mostrando <span id="totalRegistros">0</span> registros</p>
+                
+                <div class="table-container">
+                    <table id="tabelaHistorico">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Tipo</th>
+                                <th>Usuário</th>
+                                <th>Ferramenta</th>
+                                <th>Quantidade</th>
+                                <th>Estoque Atual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Preenchido por JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyState" class="empty-state hidden">
+                    <div>📭</div>
+                    <h3>Nenhuma movimentação encontrada</h3>
+                    <p>Tente ajustar os filtros ou verifique se há movimentações no sistema.</p>
+                </div>
+            </div>
+
+            <!-- Ações -->
+            <div class="card">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button onclick="exportarRelatorio()" class="btn btn-success">
+                        📤 Exportar Relatório
+                    </button>
+                    <button onclick="imprimirRelatorio()" class="btn btn-primary">
+                        🖨️ Imprimir
+                    </button>
+                    <button onclick="window.location.href='admin.html'" class="btn btn-outline">
+                        ⚙️ Voltar ao Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/database.js"></script>
+    <script>
+        let db = null;
+        let usuarioLogado = null;
+        let filtrosAtuais = {};
+
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarPermissoes();
+        });
+
+        function verificarPermissoes() {
+            const usuarioSalvo = localStorage.getItem('usuario_logado');
+            if (!usuarioSalvo) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            usuarioLogado = JSON.parse(usuarioSalvo);
+            
+            if (usuarioLogado.tipo !== 'admin') {
+                document.getElementById('acessoNegado').classList.remove('hidden');
+                return;
+            }
+            
+            document.getElementById('conteudoRelatorios').classList.remove('hidden');
+            db = new Database();
+            carregarFiltros();
+            carregarRelatorios();
+            configurarFormularios();
+        }
+
+        function carregarFiltros() {
+            // Carregar ferramentas
+            const selectFerramentas = document.getElementById('filtroFerramenta');
+            const ferramentas = db.getFerramentas();
+            
+            ferramentas.forEach(ferramenta => {
+                const option = document.createElement('option');
+                option.value = ferramenta.id;
+                option.textContent = ferramenta.nome;
+                selectFerramentas.appendChild(option);
+            });
+            
+            // Carregar usuários
+            const selectUsuarios = document.getElementById('filtroUsuario');
+            const usuarios = db.getUsuarios();
+            
+            usuarios.forEach(usuario => {
+                const option = document.createElement('option');
+                option.value = usuario.id;
+                option.textContent = usuario.nome;
+                selectUsuarios.appendChild(option);
+            });
+            
+            // Preencher datas padrão (últimos 30 dias)
+            const dataFim = new Date();
+            const dataInicio = new Date();
+            dataInicio.setDate(dataInicio.getDate() - 30);
+            
+            document.getElementById('filtroDataInicio').value = dataInicio.toISOString().split('T')[0];
+            document.getElementById('filtroDataFim').value = dataFim.toISOString().split('T')[0];
+        }
+
+        function configurarFormularios() {
+            document.getElementById('formFiltros').addEventListener('submit', function(e) {
+                e.preventDefault();
+                aplicarFiltros();
+            });
+        }
+
+        function aplicarFiltros() {
+            filtrosAtuais = {
+                ferramenta: document.getElementById('filtroFerramenta').value,
+                usuario: document.getElementById('filtroUsuario').value,
+                tipo: document.getElementById('filtroTipo').value,
+                dataInicio: document.getElementById('filtroDataInicio').value,
+                dataFim: document.getElementById('filtroDataFim').value
+            };
+            
+            carregarRelatorios();
+        }
+
+        function limparFiltros() {
+            document.getElementById('formFiltros').reset();
+            carregarFiltros(); // Restaura datas padrão
+            filtrosAtuais = {};
+            carregarRelatorios();
+        }
+
+        function carregarRelatorios() {
+            const movimentacoes = filtrarMovimentacoes();
+            const estatisticas = calcularEstatisticas(movimentacoes);
+            
+            // Atualizar estatísticas
+            document.getElementById('totalMovimentacoes').textContent = estatisticas.total;
+            document.getElementById('totalRetiradas').textContent = estatisticas.retiradas;
+            document.getElementById('totalDevolucoes').textContent = estatisticas.devolucoes;
+            document.getElementById('saldoUso').textContent = estatisticas.saldo;
+            
+            // Atualizar histórico
+            atualizarTabelaHistorico(movimentacoes);
+        }
+
+        function filtrarMovimentacoes() {
+            let movimentacoes = db.getMovimentacoes();
+            
+            // Aplicar filtros
+            if (filtrosAtuais.ferramenta) {
+                movimentacoes = movimentacoes.filter(m => m.ferramenta_id == filtrosAtuais.ferramenta);
+            }
+            
+            if (filtrosAtuais.usuario) {
+                movimentacoes = movimentacoes.filter(m => m.usuario_id == filtrosAtuais.usuario);
+            }
+            
+            if (filtrosAtuais.tipo) {
+                movimentacoes = movimentacoes.filter(m => m.tipo === filtrosAtuais.tipo);
+            }
+            
+            if (filtrosAtuais.dataInicio) {
+                const dataInicio = new Date(filtrosAtuais.dataInicio + 'T00:00:00');
+                movimentacoes = movimentacoes.filter(m => new Date(m.data_movimentacao) >= dataInicio);
+            }
+            
+            if (filtrosAtuais.dataFim) {
+                const dataFim = new Date(filtrosAtuais.dataFim + 'T23:59:59');
+                movimentacoes = movimentacoes.filter(m => new Date(m.data_movimentacao) <= dataFim);
+            }
+            
+            // Ordenar por data (mais recente primeiro)
+            return movimentacoes.sort((a, b) => new Date(b.data_movimentacao) - new Date(a.data_movimentacao));
+        }
+
+        function calcularEstatisticas(movimentacoes) {
+            const retiradas = movimentacoes.filter(m => m.tipo === 'retirada')
+                .reduce((sum, m) => sum + m.quantidade, 0);
+                
+            const devolucoes = movimentacoes.filter(m => m.tipo === 'devolucao')
+                .reduce((sum, m) => sum + m.quantidade, 0);
+                
+            return {
+                total: movimentacoes.length,
+                retiradas: retiradas,
+                devolucoes: devolucoes,
+                saldo: retiradas - devolucoes
+            };
+        }
+
+        function atualizarTabelaHistorico(movimentacoes) {
+            const tbody = document.getElementById('tabelaHistorico').querySelector('tbody');
+            const emptyState = document.getElementById('emptyState');
+            const totalRegistros = document.getElementById('totalRegistros');
+            
+            totalRegistros.textContent = movimentacoes.length;
+            
+            if (movimentacoes.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            const usuarios = db.getUsuarios();
+            const ferramentas = db.getFerramentas();
+            
+            tbody.innerHTML = movimentacoes.map(mov => {
+                const usuario = usuarios.find(u => u.id === mov.usuario_id);
+                const ferramenta = ferramentas.find(f => f.id === mov.ferramenta_id);
+                const data = new Date(mov.data_movimentacao).toLocaleString('pt-BR');
+                
+                return `
+                    <tr>
+                        <td>${data}</td>
+                        <td>
+                            ${mov.tipo === 'retirada' ? 
+                                '<span class="retirada">⬇️ RETIRADA</span>' : 
+                                '<span class="devolucao">⬆️ DEVOLUÇÃO</span>'
+                            }
+                        </td>
+                        <td>
+                            ${usuario.nome}
+                            <span class="badge ${usuario.tipo === 'admin' ? 'badge-admin' : 'badge-user'}">
+                                ${usuario.tipo === 'admin' ? '👑' : '👤'}
+                            </span>
+                        </td>
+                        <td>${ferramenta.nome}</td>
+                        <td><strong>${mov.quantidade}</strong> unidades</td>
+                        <td>
+                            <span style="color: ${ferramenta.quantidade_disponivel > 0 ? '#27ae60' : '#e74c3c'}">
+                                ${ferramenta.quantidade_disponivel} unidades
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportarRelatorio() {
+            const movimentacoes = filtrarMovimentacoes();
+            const estatisticas = calcularEstatisticas(movimentacoes);
+            const usuarios = db.getUsuarios();
+            const ferramentas = db.getFerramentas();
+            
+            let csv = 'Data/Hora,Tipo,Usuário,Ferramenta,Quantidade,Estoque Atual\n';
+            
+            movimentacoes.forEach(mov => {
+                const usuario = usuarios.find(u => u.id === mov.usuario_id);
+                const ferramenta = ferramentas.find(f => f.id === mov.ferramenta_id);
+                const data = new Date(mov.data_movimentacao).toLocaleString('pt-BR');
+                const tipo = mov.tipo === 'retirada' ? 'RETIRADA' : 'DEVOLUÇÃO';
+                
+                csv += `"${data}","${tipo}","${usuario.nome}","${ferramenta.nome}","${mov.quantidade}","${ferramenta.quantidade_disponivel}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_armario_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function imprimirRelatorio() {
+            window.print();
+        }
+    </script>
+</body>
+</html>

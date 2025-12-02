@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - Armário Inteligente</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .user-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .user-welcome h2 {
+            margin: 0;
+            font-size: 1.5em;
+        }
+        
+        .user-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .ferramentas-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .controle-ferramentas {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .minhas-ferramentas {
+            background: #e8f5e8;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .acoes-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .acoes-form .btn {
+            flex: 1;
+        }
+        
+        .lista-ferramentas {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .item-ferramenta {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .item-ferramenta:last-child {
+            border-bottom: none;
+        }
+        
+        .admin-section {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .ferramentas-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-info {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .user-actions {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho do Usuário -->
+        <div class="user-header">
+            <div class="user-info">
+                <div class="user-welcome">
+                    <h2 id="nomeUsuario">Carregando...</h2>
+                    <p id="tipoUsuario"></p>
+                </div>
+                <div class="user-actions">
+                    <button onclick="window.location.href='backup.html'" class="btn btn-outline">
+                        💾 Backup
+                    </button>
+                    <button onclick="sair()" class="btn btn-danger">
+                        🚪 Sair
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mensagens -->
+        <div id="mensagem"></div>
+
+        <!-- Controle de Ferramentas -->
+        <div class="card">
+            <h2>🛠️ Controle de Ferramentas</h2>
+            
+            <form id="formMovimentacao">
+                <div class="ferramentas-grid">
+                    <div class="controle-ferramentas">
+                        <h3>📦 Retirar/Devolver</h3>
+                        
+                        <div class="form-group">
+                            <label for="ferramenta_id">Ferramenta:</label>
+                            <select id="ferramenta_id" name="ferramenta_id" required>
+                                <option value="">Selecione uma ferramenta</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="quantidade">Quantidade:</label>
+                            <input type="number" id="quantidade" name="quantidade" 
+                                   min="1" required placeholder="Quantidade">
+                        </div>
+                        
+                        <div class="acoes-form">
+                            <button type="button" onclick="retirarFerramenta()" class="btn btn-primary">
+                                ⬇️ Retirar
+                            </button>
+                            <button type="button" onclick="devolverFerramenta()" class="btn btn-success">
+                                ⬆️ Devolver
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="minhas-ferramentas">
+                        <h3>🎒 Minhas Ferramentas</h3>
+                        <div id="minhasFerramentas" class="lista-ferramentas">
+                            <p>Carregando...</p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Seção Admin -->
+        <div id="adminSection" class="admin-section hidden">
+            <h3>👑 Acesso de Administrador</h3>
+            <p>Você tem permissões de administrador no sistema.</p>
+            <button onclick="window.location.href='admin.html'" class="btn btn-primary">
+                ⚙️ Painel Administrativo
+            </button>
+            <button onclick="window.location.href='relatorios.html'" class="btn btn-info">
+                📊 Relatórios
+            </button>
+        </div>
+
+        <!-- Histórico Recente -->
+        <div class="card">
+            <h2>📋 Meu Histórico Recente</h2>
+            <div id="historicoUsuario" class="lista-ferramentas">
+                <p>Carregando histórico...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/database.js"></script>
+    <script>
+        let usuarioLogado = null;
+        let db = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarLogin();
+            carregarDados();
+        });
+
+        function verificarLogin() {
+            const usuarioSalvo = localStorage.getItem('usuario_logado');
+            if (!usuarioSalvo) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            usuarioLogado = JSON.parse(usuarioSalvo);
+            document.getElementById('nomeUsuario').textContent = 
+                usuarioLogado.nome === 'Crachá' ? 'Bem-vindo!' : `Bem-vindo, ${usuarioLogado.nome}!`;
+            
+            document.getElementById('tipoUsuario').textContent = 
+                usuarioLogado.tipo === 'admin' ? '👑 Administrador' : '👤 Usuário';
+            
+            // Mostrar seção admin se for admin
+            if (usuarioLogado.tipo === 'admin') {
+                document.getElementById('adminSection').classList.remove('hidden');
+            }
+        }
+
+        function carregarDados() {
+            db = new Database();
+            
+            // Carregar ferramentas no select
+            const selectFerramentas = document.getElementById('ferramenta_id');
+            const ferramentas = db.getFerramentas();
+            
+            selectFerramentas.innerHTML = '<option value="">Selecione uma ferramenta</option>';
+            ferramentas.forEach(ferramenta => {
+                const option = document.createElement('option');
+                option.value = ferramenta.id;
+                option.textContent = `${ferramenta.nome} (Disponível: ${ferramenta.quantidade_disponivel})`;
+                selectFerramentas.appendChild(option);
+            });
+            
+            atualizarMinhasFerramentas();
+            atualizarHistorico();
+        }
+
+        function atualizarMinhasFerramentas() {
+            const minhasFerramentas = document.getElementById('minhasFerramentas');
+            const ferramentasComSaldo = calcularSaldoFerramentas();
+            
+            if (ferramentasComSaldo.length === 0) {
+                minhasFerramentas.innerHTML = '<p>Você não possui ferramentas no momento.</p>';
+                return;
+            }
+            
+            let html = '';
+            ferramentasComSaldo.forEach(item => {
+                html += `
+                    <div class="item-ferramenta">
+                        <span><strong>${item.nome}</strong></span>
+                        <span>${item.saldo} un.</span>
+                    </div>
+                `;
+            });
+            
+            minhasFerramentas.innerHTML = html;
+        }
+
+        function calcularSaldoFerramentas() {
+            const movimentacoes = db.getMovimentacoesPorUsuario(usuarioLogado.id);
+            const saldoPorFerramenta = {};
+            
+            movimentacoes.forEach(mov => {
+                if (!saldoPorFerramenta[mov.ferramenta_id]) {
+                    saldoPorFerramenta[mov.ferramenta_id] = 0;
+                }
+                
+                if (mov.tipo === 'retirada') {
+                    saldoPorFerramenta[mov.ferramenta_id] += mov.quantidade;
+                } else {
+                    saldoPorFerramenta[mov.ferramenta_id] -= mov.quantidade;
+                }
+            });
+            
+            // Filtrar apenas ferramentas com saldo positivo
+            const ferramentasComSaldo = [];
+            Object.keys(saldoPorFerramenta).forEach(ferramentaId => {
+                const saldo = saldoPorFerramenta[ferramentaId];
+                if (saldo > 0) {
+                    const ferramenta = db.getFerramentaPorId(parseInt(ferramentaId));
+                    if (ferramenta) {
+                        ferramentasComSaldo.push({
+                            nome: ferramenta.nome,
+                            saldo: saldo
+                        });
+                    }
+                }
+            });
+            
+            return ferramentasComSaldo;
+        }
+
+        function retirarFerramenta() {
+            const ferramentaId = parseInt(document.getElementById('ferramenta_id').value);
+            const quantidade = parseInt(document.getElementById('quantidade').value);
+            
+            if (!ferramentaId || !quantidade || quantidade <= 0) {
+                mostrarMensagem('Selecione uma ferramenta e informe a quantidade', 'error');
+                return;
+            }
+            
+            const ferramenta = db.getFerramentaPorId(ferramentaId);
+            if (!ferramenta) {
+                mostrarMensagem('Ferramenta não encontrada', 'error');
+                return;
+            }
+            
+            if (ferramenta.quantidade_disponivel < quantidade) {
+                mostrarMensagem(`Quantidade indisponível! Disponível: ${ferramenta.quantidade_disponivel}`, 'error');
+                return;
+            }
+            
+            // Registrar retirada
+            db.adicionarMovimentacao({
+                usuario_id: usuarioLogado.id,
+                ferramenta_id: ferramentaId,
+                quantidade: quantidade,
+                tipo: 'retirada'
+            });
+            
+            // Atualizar estoque
+            db.atualizarFerramenta(ferramentaId, {
+                quantidade_disponivel: ferramenta.quantidade_disponivel - quantidade
+            });
+            
+            mostrarMensagem(`✅ Retirada de ${quantidade} ${ferramenta.nome} registrada!`, 'success');
+            carregarDados();
+            document.getElementById('quantidade').value = '';
+        }
+
+        function devolverFerramenta() {
+            const ferramentaId = parseInt(document.getElementById('ferramenta_id').value);
+            const quantidade = parseInt(document.getElementById('quantidade').value);
+            
+            if (!ferramentaId || !quantidade || quantidade <= 0) {
+                mostrarMensagem('Selecione uma ferramenta e informe a quantidade', 'error');
+                return;
+            }
+            
+            // Verificar se usuário tem a ferramenta para devolver
+            const saldo = calcularSaldoUsuarioFerramenta(usuarioLogado.id, ferramentaId);
+            if (saldo < quantidade) {
+                mostrarMensagem(`Você não possui ${quantidade} unidades para devolver!`, 'error');
+                return;
+            }
+            
+            const ferramenta = db.getFerramentaPorId(ferramentaId);
+            
+            // Registrar devolução
+            db.adicionarMovimentacao({
+                usuario_id: usuarioLogado.id,
+                ferramenta_id: ferramentaId,
+                quantidade: quantidade,
+                tipo: 'devolucao'
+            });
+            
+            // Atualizar estoque
+            db.atualizarFerramenta(ferramentaId, {
+                quantidade_disponivel: ferramenta.quantidade_disponivel + quantidade
+            });
+            
+            mostrarMensagem(`✅ Devolução de ${quantidade} ${ferramenta.nome} registrada!`, 'success');
+            carregarDados();
+            document.getElementById('quantidade').value = '';
+        }
+
+        function calcularSaldoUsuarioFerramenta(usuarioId, ferramentaId) {
+            const movimentacoes = db.getMovimentacoes().filter(m => 
+                m.usuario_id === usuarioId && m.ferramenta_id === ferramentaId
+            );
+            
+            let saldo = 0;
+            movimentacoes.forEach(mov => {
+                if (mov.tipo === 'retirada') {
+                    saldo += mov.quantidade;
+                } else {
+                    saldo -= mov.quantidade;
+                }
+            });
+            
+            return saldo;
+        }
+
+        function atualizarHistorico() {
+            const historicoElement = document.getElementById('historicoUsuario');
+            const movimentacoes = db.getMovimentacoesPorUsuario(usuarioLogado.id)
+                .sort((a, b) => new Date(b.data_movimentacao) - new Date(a.data_movimentacao))
+                .slice(0, 10); // Últimas 10
+            
+            if (movimentacoes.length === 0) {
+                historicoElement.innerHTML = '<p>Nenhuma movimentação registrada.</p>';
+                return;
+            }
+            
+            let html = '';
+            movimentacoes.forEach(mov => {
+                const ferramenta = db.getFerramentaPorId(mov.ferramenta_id);
+                const data = new Date(mov.data_movimentacao).toLocaleString('pt-BR');
+                const tipo = mov.tipo === 'retirada' ? '⬇️ Retirada' : '⬆️ Devolução';
+                const cor = mov.tipo === 'retirada' ? '#e74c3c' : '#27ae60';
+                
+                html += `
+                    <div class="item-ferramenta">
+                        <div>
+                            <strong style="color: ${cor}">${tipo}</strong><br>
+                            <small>${ferramenta.nome} - ${mov.quantidade} un.</small>
+                        </div>
+                        <small>${data}</small>
+                    </div>
+                `;
+            });
+            
+            historicoElement.innerHTML = html;
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            const mensagem = document.getElementById('mensagem');
+            mensagem.innerHTML = `<div class="${tipo}">${texto}</div>`;
+            
+            // Auto-remover após 5 segundos
+            setTimeout(() => {
+                mensagem.innerHTML = '';
+            }, 5000);
+        }
+
+        function sair() {
+            localStorage.removeItem('usuario_logado');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

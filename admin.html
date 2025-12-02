@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Armário Inteligente</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .form-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stats-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-admin {
+            background: #ffeaa7;
+            color: #e17055;
+        }
+        
+        .badge-user {
+            background: #dfe6e9;
+            color: #636e72;
+        }
+        
+        .estoque-baixo {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .estoque-ok {
+            color: #27ae60;
+        }
+        
+        .admin-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .admin-actions {
+                flex-direction: column;
+            }
+            
+            .admin-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho Admin -->
+        <div class="admin-header">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h1>👑 Painel Administrativo</h1>
+                    <p id="adminInfo">Carregando...</p>
+                </div>
+                <div>
+                    <button onclick="window.location.href='painel.html'" class="btn btn-outline">
+                        ← Voltar ao Painel
+                    </button>
+                    <button onclick="sair()" class="btn btn-danger">
+                        🚪 Sair
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verificar permissões -->
+        <div id="acessoNegado" class="card error hidden">
+            <h2>⛔ Acesso Negado</h2>
+            <p>Você não tem permissão para acessar esta página.</p>
+            <button onclick="window.location.href='painel.html'" class="btn btn-primary">
+                Voltar ao Painel
+            </button>
+        </div>
+
+        <div id="conteudoAdmin" class="hidden">
+            <!-- Mensagens -->
+            <div id="mensagem"></div>
+
+            <!-- Estatísticas -->
+            <div class="card">
+                <h2>📊 Estatísticas do Sistema</h2>
+                <div class="grid-3">
+                    <div class="stats-card">
+                        <div class="stat-number" style="color: #3498db;" id="totalUsuarios">0</div>
+                        <div class="stat-label">Usuários</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stat-number" style="color: #27ae60;" id="totalFerramentas">0</div>
+                        <div class="stat-label">Ferramentas</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stat-number" style="color: #e74c3c;" id="totalMovimentacoes">0</div>
+                        <div class="stat-label">Movimentações</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cadastros -->
+            <div class="grid-2">
+                <!-- Cadastro de Usuário -->
+                <div class="card">
+                    <h2>👥 Cadastrar Usuário</h2>
+                    <div class="form-card">
+                        <form id="formUsuario">
+                            <div class="form-group">
+                                <label for="novoUsuarioNome">Nome do Usuário:</label>
+                                <input type="text" id="novoUsuarioNome" required 
+                                       placeholder="Nome do usuário">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="novoUsuarioSenha">Senha (4 dígitos):</label>
+                                <input type="password" id="novoUsuarioSenha" required 
+                                       pattern="[0-9]{4}" placeholder="****" maxlength="4">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="novoUsuarioTipo">Tipo:</label>
+                                <select id="novoUsuarioTipo" required>
+                                    <option value="usuario">Usuário</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success">
+                                ➕ Cadastrar Usuário
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Cadastro de Ferramenta -->
+                <div class="card">
+                    <h2>🔧 Cadastrar Ferramenta</h2>
+                    <div class="form-card">
+                        <form id="formFerramenta">
+                            <div class="form-group">
+                                <label for="novaFerramentaNome">Nome da Ferramenta:</label>
+                                <input type="text" id="novaFerramentaNome" required 
+                                       placeholder="Nome da ferramenta">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="novaFerramentaQuantidade">Quantidade Inicial:</label>
+                                <input type="number" id="novaFerramentaQuantidade" required 
+                                       min="1" placeholder="Quantidade">
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success">
+                                ➕ Cadastrar Ferramenta
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ações Rápidas -->
+            <div class="card">
+                <h2>⚡ Ações Rápidas</h2>
+                <div class="admin-actions">
+                    <button onclick="window.location.href='relatorios.html'" class="btn btn-info">
+                        📊 Ver Relatórios
+                    </button>
+                    <button onclick="window.location.href='backup.html'" class="btn btn-primary">
+                        💾 Gerenciar Backups
+                    </button>
+                    <button onclick="exportarDados()" class="btn btn-success">
+                        📤 Exportar Dados
+                    </button>
+                    <button onclick="limparSistema()" class="btn btn-danger">
+                        🗑️ Limpar Sistema
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Usuários -->
+            <div class="card">
+                <h2>👥 Usuários Cadastrados</h2>
+                <table id="tabelaUsuarios">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Tipo</th>
+                            <th>Cadastrado em</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Preenchido por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Estoque de Ferramentas -->
+            <div class="card">
+                <h2>🔧 Estoque de Ferramentas</h2>
+                <table id="tabelaFerramentas">
+                    <thead>
+                        <tr>
+                            <th>Ferramenta</th>
+                            <th>Disponível</th>
+                            <th>Cadastrada em</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Preenchido por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Relatório de Uso -->
+            <div class="card">
+                <h2>📈 Ferramentas em Uso</h2>
+                <table id="tabelaUso">
+                    <thead>
+                        <tr>
+                            <th>Ferramenta</th>
+                            <th>Usuário</th>
+                            <th>Quantidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Preenchido por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/database.js"></script>
+    <script>
+        let db = null;
+        let usuarioLogado = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarPermissoes();
+        });
+
+        function verificarPermissoes() {
+            const usuarioSalvo = localStorage.getItem('usuario_logado');
+            if (!usuarioSalvo) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            usuarioLogado = JSON.parse(usuarioSalvo);
+            
+            if (usuarioLogado.tipo !== 'admin') {
+                document.getElementById('acessoNegado').classList.remove('hidden');
+                return;
+            }
+            
+            // Usuário é admin, mostrar conteúdo
+            document.getElementById('conteudoAdmin').classList.remove('hidden');
+            document.getElementById('adminInfo').textContent = 
+                `Administrador: ${usuarioLogado.nome}`;
+            
+            db = new Database();
+            carregarDados();
+            configurarFormularios();
+        }
+
+        function carregarDados() {
+            // Estatísticas
+            const usuarios = db.getUsuarios();
+            const ferramentas = db.getFerramentas();
+            const movimentacoes = db.getMovimentacoes();
+            
+            document.getElementById('totalUsuarios').textContent = usuarios.length;
+            document.getElementById('totalFerramentas').textContent = ferramentas.length;
+            document.getElementById('totalMovimentacoes').textContent = movimentacoes.length;
+            
+            // Lista de usuários
+            const tabelaUsuarios = document.getElementById('tabelaUsuarios').querySelector('tbody');
+            tabelaUsuarios.innerHTML = usuarios.map(usuario => `
+                <tr>
+                    <td>${usuario.nome}</td>
+                    <td>
+                        <span class="badge ${usuario.tipo === 'admin' ? 'badge-admin' : 'badge-user'}">
+                            ${usuario.tipo === 'admin' ? '👑 Admin' : '👤 Usuário'}
+                        </span>
+                    </td>
+                    <td>${new Date(usuario.criadoEm).toLocaleDateString('pt-BR')}</td>
+                </tr>
+            `).join('');
+            
+            // Lista de ferramentas
+            const tabelaFerramentas = document.getElementById('tabelaFerramentas').querySelector('tbody');
+            tabelaFerramentas.innerHTML = ferramentas.map(ferramenta => `
+                <tr>
+                    <td>${ferramenta.nome}</td>
+                    <td class="${ferramenta.quantidade_disponivel === 0 ? 'estoque-baixo' : 'estoque-ok'}">
+                        ${ferramenta.quantidade_disponivel} unidades
+                    </td>
+                    <td>${new Date(ferramenta.criadoEm).toLocaleDateString('pt-BR')}</td>
+                </tr>
+            `).join('');
+            
+            // Ferramentas em uso
+            carregarFerramentasEmUso();
+        }
+
+        function carregarFerramentasEmUso() {
+            const tabelaUso = document.getElementById('tabelaUso').querySelector('tbody');
+            const ferramentasEmUso = calcularFerramentasEmUso();
+            
+            if (ferramentasEmUso.length === 0) {
+                tabelaUso.innerHTML = '<tr><td colspan="3" style="text-align: center;">Nenhuma ferramenta em uso</td></tr>';
+                return;
+            }
+            
+            tabelaUso.innerHTML = ferramentasEmUso.map(item => `
+                <tr>
+                    <td>${item.ferramenta}</td>
+                    <td>${item.usuario}</td>
+                    <td>${item.quantidade} unidades</td>
+                </tr>
+            `).join('');
+        }
+
+        function calcularFerramentasEmUso() {
+            const movimentacoes = db.getMovimentacoes();
+            const usuarios = db.getUsuarios();
+            const ferramentas = db.getFerramentas();
+            
+            const saldoPorUsuarioFerramenta = {};
+            
+            // Calcular saldo para cada usuário/ferramenta
+            movimentacoes.forEach(mov => {
+                const chave = `${mov.usuario_id}-${mov.ferramenta_id}`;
+                if (!saldoPorUsuarioFerramenta[chave]) {
+                    saldoPorUsuarioFerramenta[chave] = 0;
+                }
+                
+                if (mov.tipo === 'retirada') {
+                    saldoPorUsuarioFerramenta[chave] += mov.quantidade;
+                } else {
+                    saldoPorUsuarioFerramenta[chave] -= mov.quantidade;
+                }
+            });
+            
+            // Filtrar apenas saldos positivos
+            const ferramentasEmUso = [];
+            Object.keys(saldoPorUsuarioFerramenta).forEach(chave => {
+                const saldo = saldoPorUsuarioFerramenta[chave];
+                if (saldo > 0) {
+                    const [usuarioId, ferramentaId] = chave.split('-');
+                    const usuario = usuarios.find(u => u.id === parseInt(usuarioId));
+                    const ferramenta = ferramentas.find(f => f.id === parseInt(ferramentaId));
+                    
+                    if (usuario && ferramenta) {
+                        ferramentasEmUso.push({
+                            usuario: usuario.nome,
+                            ferramenta: ferramenta.nome,
+                            quantidade: saldo
+                        });
+                    }
+                }
+            });
+            
+            return ferramentasEmUso;
+        }
+
+        function configurarFormularios() {
+            // Formulário de usuário
+            document.getElementById('formUsuario').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const nome = document.getElementById('novoUsuarioNome').value.trim();
+                const senha = document.getElementById('novoUsuarioSenha').value;
+                const tipo = document.getElementById('novoUsuarioTipo').value;
+                
+                if (!nome) {
+                    mostrarMensagem('Digite o nome do usuário', 'error');
+                    return;
+                }
+                
+                if (!/^\d{4}$/.test(senha)) {
+                    mostrarMensagem('Senha deve ter exatamente 4 dígitos', 'error');
+                    return;
+                }
+                
+                // Verificar se usuário já existe
+                const usuarioExistente = db.getUsuarioPorNome(nome);
+                if (usuarioExistente) {
+                    mostrarMensagem('Já existe um usuário com este nome', 'error');
+                    return;
+                }
+                
+                // Cadastrar usuário
+                db.adicionarUsuario({ nome, senha, tipo });
+                
+                mostrarMensagem(`✅ Usuário "${nome}" cadastrado com sucesso!`, 'success');
+                this.reset();
+                carregarDados();
+            });
+            
+            // Formulário de ferramenta
+            document.getElementById('formFerramenta').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const nome = document.getElementById('novaFerramentaNome').value.trim();
+                const quantidade = parseInt(document.getElementById('novaFerramentaQuantidade').value);
+                
+                if (!nome) {
+                    mostrarMensagem('Digite o nome da ferramenta', 'error');
+                    return;
+                }
+                
+                if (!quantidade || quantidade <= 0) {
+                    mostrarMensagem('Digite uma quantidade válida', 'error');
+                    return;
+                }
+                
+                // Verificar se ferramenta já existe
+                const ferramentaExistente = db.getFerramentas().find(f => 
+                    f.nome.toLowerCase() === nome.toLowerCase()
+                );
+                
+                if (ferramentaExistente) {
+                    mostrarMensagem('Já existe uma ferramenta com este nome', 'error');
+                    return;
+                }
+                
+                // Cadastrar ferramenta
+                db.adicionarFerramenta({
+                    nome,
+                    quantidade_disponivel: quantidade
+                });
+                
+                mostrarMensagem(`✅ Ferramenta "${nome}" cadastrada com sucesso!`, 'success');
+                this.reset();
+                carregarDados();
+            });
+        }
+
+        function exportarDados() {
+            const dados = db.exportarDados();
+            const blob = new Blob([dados], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_armario_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            URL.revokeObjectURL(url);
+            mostrarMensagem('✅ Dados exportados com sucesso!', 'success');
+        }
+
+        function limparSistema() {
+            if (confirm('⚠️ ATENÇÃO: Isso irá apagar TODOS os dados do sistema e reiniciar com dados padrão. Tem certeza?')) {
+                db.limparTodosDados();
+                mostrarMensagem('✅ Sistema reiniciado com dados padrão!', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            }
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            const mensagem = document.getElementById('mensagem');
+            mensagem.innerHTML = `<div class="${tipo}">${texto}</div>`;
+            
+            setTimeout(() => {
+                mensagem.innerHTML = '';
+            }, 5000);
+        }
+
+        function sair() {
+            localStorage.removeItem('usuario_logado');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
