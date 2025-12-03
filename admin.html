@@ -4,7 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Armário Inteligente</title>
-    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <!-- Configuração Firebase -->
+    <script src="js/firebase/firebase-config.js"></script>
+    <script src="js/firebase/firebase-admin.js"></script>
+
+    <link rel="stylesheet" href="css/style.css">  
+
     <style>
         .admin-header {
             background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
@@ -128,6 +139,14 @@
             margin: 20px 0;
         }
         
+        .teste-card {
+            margin-top: 20px;
+            background: #fff3cd;
+            border: 2px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
         @media (max-width: 768px) {
             .grid-2, .grid-3 {
                 grid-template-columns: 1fr;
@@ -140,6 +159,133 @@
             .admin-actions .btn {
                 width: 100%;
             }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #219653;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #d68910;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #3498db;
+            color: #3498db;
+        }
+        
+        .btn-outline:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
     </style>
 </head>
@@ -203,22 +349,25 @@
                     <div class="form-card">
                         <form id="formUsuario">
                             <div class="form-group">
-                                <label for="novoUsuarioNome">Nome do Usuário:</label>
+                                <label for="novoUsuarioNome">Nome Completo:</label>
                                 <input type="text" id="novoUsuarioNome" required 
-                                       placeholder="Nome do usuário">
+                                       placeholder="Nome e sobrenome do usuário">
                             </div>
                             
                             <div class="form-group">
-                                <label for="novoUsuarioSenha">Senha (4 dígitos):</label>
+                                <label for="novoUsuarioSenha">Senha:</label>
                                 <input type="password" id="novoUsuarioSenha" required 
-                                       pattern="[0-9]{4}" placeholder="****" maxlength="4">
+                                       placeholder="4 dígitos para usuários, 6+ para admin">
+                                <small style="color: #666;" id="senhaHelp">
+                                    Para usuários: 4 dígitos (ex: 1234) | Para admin: 6+ caracteres
+                                </small>
                             </div>
                             
                             <div class="form-group">
                                 <label for="novoUsuarioTipo">Tipo:</label>
-                                <select id="novoUsuarioTipo" required>
-                                    <option value="usuario">Usuário</option>
-                                    <option value="admin">Administrador</option>
+                                <select id="novoUsuarioTipo" required onchange="ajustarSenha()">
+                                    <option value="usuario">👤 Usuário</option>
+                                    <option value="admin">👑 Administrador</option>
                                 </select>
                             </div>
                             
@@ -254,6 +403,16 @@
                 </div>
             </div>
 
+            <!-- Teste de Cadastro -->
+            <div class="teste-card">
+                <h2>🔧 Teste de Cadastro</h2>
+                <p>Use este botão para testar se o cadastro está funcionando:</p>
+                <button onclick="testarCadastroManual()" class="btn btn-warning">
+                    🧪 Testar Cadastro Manual
+                </button>
+                <div id="resultadoTeste" style="margin-top: 10px; padding: 10px; background: white; border-radius: 5px;"></div>
+            </div>
+
             <!-- Ações Rápidas -->
             <div class="card">
                 <h2>⚡ Ações Rápidas</h2>
@@ -280,6 +439,7 @@
                     <thead>
                         <tr>
                             <th>Nome</th>
+                            <th>Email</th>
                             <th>Tipo</th>
                             <th>Cadastrado em</th>
                         </tr>
@@ -298,24 +458,8 @@
                         <tr>
                             <th>Ferramenta</th>
                             <th>Disponível</th>
+                            <th>Total</th>
                             <th>Cadastrada em</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- Preenchido por JavaScript -->
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Relatório de Uso -->
-            <div class="card">
-                <h2>📈 Ferramentas em Uso</h2>
-                <table id="tabelaUso">
-                    <thead>
-                        <tr>
-                            <th>Ferramenta</th>
-                            <th>Usuário</th>
-                            <th>Quantidade</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -326,143 +470,144 @@
         </div>
     </div>
 
-    <script src="js/database.js"></script>
     <script>
-        let db = null;
-        let usuarioLogado = null;
+        // ========== VARIÁVEIS GLOBAIS ==========
+        let admin = null;
 
+        // ========== INICIALIZAÇÃO ==========
         document.addEventListener('DOMContentLoaded', function() {
-            verificarPermissoes();
+            console.log("📄 admin.html carregado");
+            
+            // Aguarda Firebase carregar
+            setTimeout(iniciarSistemaAdmin, 2000);
         });
 
-        function verificarPermissoes() {
-            const usuarioSalvo = localStorage.getItem('usuario_logado');
-            if (!usuarioSalvo) {
-                window.location.href = 'login.html';
-                return;
+        async function iniciarSistemaAdmin() {
+            console.log("🚀 Iniciando sistema admin...");
+            
+            try {
+                // 1. Verifica se FirebaseAdmin está disponível
+                if (typeof FirebaseAdmin === 'undefined') {
+                    throw new Error("FirebaseAdmin não carregou. Verifique o console.");
+                }
+                
+                admin = window.FirebaseAdmin;
+                console.log("✅ FirebaseAdmin obtido");
+                
+                // 2. Verifica permissões (faz login automático)
+                await verificarPermissoesAdmin();
+                
+            } catch (error) {
+                console.error("❌ ERRO ao iniciar sistema:", error);
+                mostrarErroCritico(error);
             }
-            
-            usuarioLogado = JSON.parse(usuarioSalvo);
-            
-            if (usuarioLogado.tipo !== 'admin') {
-                document.getElementById('acessoNegado').classList.remove('hidden');
-                return;
-            }
-            
-            // Usuário é admin, mostrar conteúdo
-            document.getElementById('conteudoAdmin').classList.remove('hidden');
-            document.getElementById('adminInfo').textContent = 
-                `Administrador: ${usuarioLogado.nome}`;
-            
-            db = new Database();
-            carregarDados();
-            configurarFormularios();
         }
 
-        function carregarDados() {
-            // Estatísticas
-            const usuarios = db.getUsuarios();
-            const ferramentas = db.getFerramentas();
-            const movimentacoes = db.getMovimentacoes();
+        // ========== VERIFICAÇÃO DE PERMISSÕES ==========
+        async function verificarPermissoesAdmin() {
+            console.log("🔐 Verificando permissões de admin...");
             
-            document.getElementById('totalUsuarios').textContent = usuarios.length;
-            document.getElementById('totalFerramentas').textContent = ferramentas.length;
-            document.getElementById('totalMovimentacoes').textContent = movimentacoes.length;
+            try {
+                // Chama o método que faz login automático
+                const usuario = await admin.verificarAdmin();
+                
+                // Se chegou aqui, é admin válido
+                console.log("✅ Acesso concedido para:", usuario.nome);
+                
+                // Mostra conteúdo admin
+                document.getElementById('conteudoAdmin').classList.remove('hidden');
+                document.getElementById('adminInfo').textContent = 
+                    `👑 Administrador: ${usuario.nome}`;
+                
+                mostrarMensagem(`✅ Bem-vindo, ${usuario.nome}!`, 'success');
+                
+                // Carrega dados
+                await carregarDados();
+                configurarFormularios();
+                
+            } catch (error) {
+                console.error("❌ Falha na verificação:", error);
+                mostrarTelaErroAutenticacao(error);
+            }
+        }
+
+        // ========== CARREGAMENTO DE DADOS ==========
+        async function carregarDados() {
+            console.log("📦 Carregando dados do sistema...");
             
-            // Lista de usuários
-            const tabelaUsuarios = document.getElementById('tabelaUsuarios').querySelector('tbody');
-            tabelaUsuarios.innerHTML = usuarios.map(usuario => `
+            try {
+                // 1. Estatísticas
+                const estatisticas = await admin.obterEstatisticas();
+                
+                document.getElementById('totalUsuarios').textContent = estatisticas.totalUsuarios;
+                document.getElementById('totalFerramentas').textContent = estatisticas.totalFerramentas;
+                document.getElementById('totalMovimentacoes').textContent = estatisticas.totalMovimentacoes;
+                
+                // 2. Usuários
+                const usuarios = await admin.listarUsuarios();
+                atualizarTabelaUsuarios(usuarios);
+                
+                // 3. Ferramentas
+                const ferramentas = await admin.listarFerramentas();
+                atualizarTabelaFerramentas(ferramentas);
+                
+                console.log("✅ Dados carregados com sucesso!");
+                
+            } catch (error) {
+                console.error("❌ Erro ao carregar dados:", error);
+                mostrarMensagem(`Erro ao carregar dados: ${error.message}`, 'error');
+            }
+        }
+
+        // ========== ATUALIZAÇÃO DAS TABELAS ==========
+        function atualizarTabelaUsuarios(usuarios) {
+            const tbody = document.getElementById('tabelaUsuarios').querySelector('tbody');
+            
+            if (!usuarios || usuarios.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Nenhum usuário cadastrado</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = usuarios.map(usuario => `
                 <tr>
-                    <td>${usuario.nome}</td>
+                    <td>${usuario.nome || 'Sem nome'}</td>
+                    <td>${usuario.email || 'Sem email'}</td>
                     <td>
                         <span class="badge ${usuario.tipo === 'admin' ? 'badge-admin' : 'badge-user'}">
                             ${usuario.tipo === 'admin' ? '👑 Admin' : '👤 Usuário'}
                         </span>
                     </td>
-                    <td>${new Date(usuario.criadoEm).toLocaleDateString('pt-BR')}</td>
+                    <td>${formatarData(usuario.criadoEm)}</td>
                 </tr>
             `).join('');
-            
-            // Lista de ferramentas
-            const tabelaFerramentas = document.getElementById('tabelaFerramentas').querySelector('tbody');
-            tabelaFerramentas.innerHTML = ferramentas.map(ferramenta => `
-                <tr>
-                    <td>${ferramenta.nome}</td>
-                    <td class="${ferramenta.quantidade_disponivel === 0 ? 'estoque-baixo' : 'estoque-ok'}">
-                        ${ferramenta.quantidade_disponivel} unidades
-                    </td>
-                    <td>${new Date(ferramenta.criadoEm).toLocaleDateString('pt-BR')}</td>
-                </tr>
-            `).join('');
-            
-            // Ferramentas em uso
-            carregarFerramentasEmUso();
         }
 
-        function carregarFerramentasEmUso() {
-            const tabelaUso = document.getElementById('tabelaUso').querySelector('tbody');
-            const ferramentasEmUso = calcularFerramentasEmUso();
+        function atualizarTabelaFerramentas(ferramentas) {
+            const tbody = document.getElementById('tabelaFerramentas').querySelector('tbody');
             
-            if (ferramentasEmUso.length === 0) {
-                tabelaUso.innerHTML = '<tr><td colspan="3" style="text-align: center;">Nenhuma ferramenta em uso</td></tr>';
+            if (!ferramentas || ferramentas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Nenhuma ferramenta cadastrada</td></tr>';
                 return;
             }
             
-            tabelaUso.innerHTML = ferramentasEmUso.map(item => `
+            tbody.innerHTML = ferramentas.map(ferramenta => `
                 <tr>
-                    <td>${item.ferramenta}</td>
-                    <td>${item.usuario}</td>
-                    <td>${item.quantidade} unidades</td>
+                    <td>${ferramenta.nome}</td>
+                    <td class="${ferramenta.quantidade_disponivel === 0 ? 'estoque-baixo' : 'estoque-ok'}">
+                        ${ferramenta.quantidade_disponivel || 0}
+                    </td>
+                    <td>${ferramenta.quantidade_total || 0}</td>
+                    <td>${formatarData(ferramenta.criadoEm)}</td>
                 </tr>
             `).join('');
         }
 
-        function calcularFerramentasEmUso() {
-            const movimentacoes = db.getMovimentacoes();
-            const usuarios = db.getUsuarios();
-            const ferramentas = db.getFerramentas();
-            
-            const saldoPorUsuarioFerramenta = {};
-            
-            // Calcular saldo para cada usuário/ferramenta
-            movimentacoes.forEach(mov => {
-                const chave = `${mov.usuario_id}-${mov.ferramenta_id}`;
-                if (!saldoPorUsuarioFerramenta[chave]) {
-                    saldoPorUsuarioFerramenta[chave] = 0;
-                }
-                
-                if (mov.tipo === 'retirada') {
-                    saldoPorUsuarioFerramenta[chave] += mov.quantidade;
-                } else {
-                    saldoPorUsuarioFerramenta[chave] -= mov.quantidade;
-                }
-            });
-            
-            // Filtrar apenas saldos positivos
-            const ferramentasEmUso = [];
-            Object.keys(saldoPorUsuarioFerramenta).forEach(chave => {
-                const saldo = saldoPorUsuarioFerramenta[chave];
-                if (saldo > 0) {
-                    const [usuarioId, ferramentaId] = chave.split('-');
-                    const usuario = usuarios.find(u => u.id === parseInt(usuarioId));
-                    const ferramenta = ferramentas.find(f => f.id === parseInt(ferramentaId));
-                    
-                    if (usuario && ferramenta) {
-                        ferramentasEmUso.push({
-                            usuario: usuario.nome,
-                            ferramenta: ferramenta.nome,
-                            quantidade: saldo
-                        });
-                    }
-                }
-            });
-            
-            return ferramentasEmUso;
-        }
-
+        // ========== FORMULÁRIOS ==========
         function configurarFormularios() {
+            console.log("⚙️ Configurando formulários...");
+            
             // Formulário de usuário
-            document.getElementById('formUsuario').addEventListener('submit', function(e) {
+            document.getElementById('formUsuario').addEventListener('submit', async function(e) {
                 e.preventDefault();
                 
                 const nome = document.getElementById('novoUsuarioNome').value.trim();
@@ -474,28 +619,39 @@
                     return;
                 }
                 
-                if (!/^\d{4}$/.test(senha)) {
-                    mostrarMensagem('Senha deve ter exatamente 4 dígitos', 'error');
-                    return;
+                // Valida senha baseado no tipo
+                if (tipo === 'usuario') {
+                    if (!/^\d{4}$/.test(senha)) {
+                        mostrarMensagem('Para usuários, a senha deve ter exatamente 4 dígitos', 'error');
+                        return;
+                    }
+                } else if (tipo === 'admin') {
+                    if (senha.length < 6) {
+                        mostrarMensagem('Para administradores, a senha deve ter pelo menos 6 caracteres', 'error');
+                        return;
+                    }
                 }
                 
-                // Verificar se usuário já existe
-                const usuarioExistente = db.getUsuarioPorNome(nome);
-                if (usuarioExistente) {
-                    mostrarMensagem('Já existe um usuário com este nome', 'error');
-                    return;
+                try {
+                    // Gera email automaticamente
+                    const email = gerarEmail(nome);
+                    
+                    const resultado = await admin.adicionarUsuario(nome, email, senha, tipo);
+                    
+                    mostrarMensagem(`✅ Usuário "${nome}" cadastrado com sucesso!`, 'success');
+                    mostrarMensagem(`📧 Email: ${email} | 🔐 Senha: ${senha}`, 'info');
+                    
+                    this.reset();
+                    await carregarDados();
+                    
+                } catch (error) {
+                    mostrarMensagem(`❌ Erro: ${error.message}`, 'error');
+                    console.error("Erro detalhado:", error);
                 }
-                
-                // Cadastrar usuário
-                db.adicionarUsuario({ nome, senha, tipo });
-                
-                mostrarMensagem(`✅ Usuário "${nome}" cadastrado com sucesso!`, 'success');
-                this.reset();
-                carregarDados();
             });
             
             // Formulário de ferramenta
-            document.getElementById('formFerramenta').addEventListener('submit', function(e) {
+            document.getElementById('formFerramenta').addEventListener('submit', async function(e) {
                 e.preventDefault();
                 
                 const nome = document.getElementById('novaFerramentaNome').value.trim();
@@ -511,49 +667,61 @@
                     return;
                 }
                 
-                // Verificar se ferramenta já existe
-                const ferramentaExistente = db.getFerramentas().find(f => 
-                    f.nome.toLowerCase() === nome.toLowerCase()
-                );
-                
-                if (ferramentaExistente) {
-                    mostrarMensagem('Já existe uma ferramenta com este nome', 'error');
-                    return;
+                try {
+                    await admin.adicionarFerramenta(nome, quantidade);
+                    mostrarMensagem(`✅ Ferramenta "${nome}" cadastrada com sucesso!`, 'success');
+                    this.reset();
+                    await carregarDados();
+                } catch (error) {
+                    mostrarMensagem(`❌ Erro: ${error.message}`, 'error');
                 }
-                
-                // Cadastrar ferramenta
-                db.adicionarFerramenta({
-                    nome,
-                    quantidade_disponivel: quantidade
-                });
-                
-                mostrarMensagem(`✅ Ferramenta "${nome}" cadastrada com sucesso!`, 'success');
-                this.reset();
-                carregarDados();
             });
         }
 
-        function exportarDados() {
-            const dados = db.exportarDados();
-            const blob = new Blob([dados], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
+        // ========== FUNÇÕES UTILITÁRIAS ==========
+        function gerarEmail(nome) {
+            // Remove acentos
+            const nomeSemAcentos = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `backup_armario_${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
+            // Converte para minúsculas e remove caracteres especiais
+            let emailBase = nomeSemAcentos.toLowerCase()
+                .replace(/[^a-z0-9 ]/g, '')
+                .replace(/\s+/g, '.')
+                .replace(/\.+/g, '.')
+                .replace(/^\.|\.$/g, '');
             
-            URL.revokeObjectURL(url);
-            mostrarMensagem('✅ Dados exportados com sucesso!', 'success');
+            // Se ficar vazio, usa "usuario"
+            if (!emailBase) emailBase = 'usuario';
+            
+            // Adiciona um número único
+            const timestamp = Date.now().toString().slice(-4);
+            
+            return `${emailBase}.${timestamp}@armario.local`;
         }
 
-        function limparSistema() {
-            if (confirm('⚠️ ATENÇÃO: Isso irá apagar TODOS os dados do sistema e reiniciar com dados padrão. Tem certeza?')) {
-                db.limparTodosDados();
-                mostrarMensagem('✅ Sistema reiniciado com dados padrão!', 'success');
-                setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
+        function ajustarSenha() {
+            const tipo = document.getElementById('novoUsuarioTipo').value;
+            const senhaInput = document.getElementById('novoUsuarioSenha');
+            const senhaHelp = document.getElementById('senhaHelp');
+            
+            if (tipo === 'usuario') {
+                senhaInput.pattern = "[0-9]{4}";
+                senhaInput.placeholder = "4 dígitos (ex: 1234)";
+                senhaHelp.textContent = "Digite exatamente 4 números para usuários";
+            } else {
+                senhaInput.pattern = ".{6,}";
+                senhaInput.placeholder = "Mínimo 6 caracteres";
+                senhaHelp.textContent = "Digite pelo menos 6 caracteres para administradores";
+            }
+        }
+
+        function formatarData(timestamp) {
+            if (!timestamp) return 'N/A';
+            try {
+                const date = new Date(parseInt(timestamp));
+                return date.toLocaleDateString('pt-BR');
+            } catch (e) {
+                return 'Data inválida';
             }
         }
 
@@ -562,12 +730,218 @@
             mensagem.innerHTML = `<div class="${tipo}">${texto}</div>`;
             
             setTimeout(() => {
-                mensagem.innerHTML = '';
+                if (mensagem.innerHTML.includes(texto)) {
+                    mensagem.innerHTML = '';
+                }
             }, 5000);
         }
 
+        // ========== FUNÇÃO DE TESTE ==========
+        async function testarCadastroManual() {
+            const resultadoDiv = document.getElementById('resultadoTeste');
+            resultadoDiv.innerHTML = '<p style="color: blue;">⏳ Testando cadastro...</p>';
+            
+            try {
+                if (!admin || typeof admin.adicionarUsuario !== 'function') {
+                    throw new Error("Sistema admin não está carregado corretamente");
+                }
+                
+                // Testa com email automático
+                const nomeTeste = "Maria Teste";
+                const emailTeste = gerarEmail(nomeTeste);
+                const senhaTeste = "8888";
+                const tipoTeste = "usuario";
+                
+                resultadoDiv.innerHTML = `<p>🔄 Cadastrando "${nomeTeste}"...</p>
+                                          <p>📧 Email: ${emailTeste}</p>`;
+                
+                const resultado = await admin.adicionarUsuario(
+                    nomeTeste,
+                    emailTeste,
+                    senhaTeste,
+                    tipoTeste
+                );
+                
+                // Sucesso
+                resultadoDiv.innerHTML = `
+                    <div style="color: green; background: #d4edda; padding: 10px; border-radius: 5px;">
+                        <p><strong>✅ SUCESSO!</strong></p>
+                        <p>Usuário criado com sucesso!</p>
+                        <p><strong>Nome:</strong> ${resultado.nome}</p>
+                        <p><strong>Email para login:</strong> ${resultado.email}</p>
+                        <p><strong>Senha para o usuário:</strong> ${resultado.senhaParaUsuario}</p>
+                        <p><strong>Tipo:</strong> ${resultado.tipo}</p>
+                        <p><em>Anote estas credenciais!</em></p>
+                    </div>
+                `;
+                
+                setTimeout(() => carregarDados(), 1000);
+                
+            } catch (error) {
+                resultadoDiv.innerHTML = `
+                    <div style="color: red; background: #f8d7da; padding: 10px; border-radius: 5px;">
+                        <p><strong>❌ ERRO!</strong></p>
+                        <p><strong>Mensagem:</strong> ${error.message}</p>
+                        <p><em>Verifique o Console (F12) para mais detalhes</em></p>
+                    </div>
+                `;
+                
+                console.error("❌ Erro no teste de cadastro:", error);
+            }
+        }
+
+        // ========== TRATAMENTO DE ERROS ==========
+        function mostrarTelaErroAutenticacao(error) {
+            document.getElementById('acessoNegado').classList.remove('hidden');
+            document.getElementById('acessoNegado').innerHTML = `
+                <h2>🔐 Erro de Autenticação</h2>
+                <p><strong>Mensagem:</strong> ${error.message || 'Erro desconhecido'}</p>
+                
+                <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <p><strong>Credenciais padrão do sistema:</strong></p>
+                    <p>📧 Email: <code>admin@armario.com</code></p>
+                    <p>🔑 Senha: <code>admin123456</code></p>
+                </div>
+                
+                <div class="admin-actions">
+                    <button onclick="tentarCriarAdmin()" class="btn btn-success">
+                        🛠️ Criar Admin Automaticamente
+                    </button>
+                    <button onclick="testarFirebaseManual()" class="btn btn-info">
+                        🔧 Testar Conexão Firebase
+                    </button>
+                    <button onclick="window.location.reload()" class="btn btn-primary">
+                        🔄 Recarregar Página
+                    </button>
+                </div>
+            `;
+        }
+
+        function mostrarErroCritico(error) {
+            document.body.innerHTML = `
+                <div class="container" style="text-align: center; padding: 50px;">
+                    <h1 style="color: #e74c3c;">❌ ERRO CRÍTICO</h1>
+                    <div class="card error" style="max-width: 600px; margin: 0 auto;">
+                        <h2>Falha ao carregar sistema admin</h2>
+                        <p><strong>Erro:</strong> ${error.message}</p>
+                        <p>Verifique o console do navegador (F12) para mais detalhes.</p>
+                        
+                        <div style="margin: 30px 0;">
+                            <button onclick="window.location.href='index.html'" class="btn btn-primary">
+                                🏠 Voltar para Início
+                            </button>
+                            <button onclick="window.location.reload()" class="btn btn-secondary">
+                                🔄 Tentar Novamente
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========== FUNÇÕES DE RECUPERAÇÃO ==========
+        async function tentarCriarAdmin() {
+            console.log("🛠️ Tentando criar admin manualmente...");
+            
+            const email = "admin@armario.com";
+            const senha = "admin123456";
+            
+            try {
+                const userCredential = await firebase.auth().createUserWithEmailAndPassword(email, senha);
+                
+                console.log("✅ Admin criado no Auth:", userCredential.user.uid);
+                
+                await firebase.database().ref('UsuariosWeb/' + userCredential.user.uid).set({
+                    nome: "Administrador",
+                    email: email,
+                    tipo: "admin",
+                    criadoEm: Date.now(),
+                    status: "ativo"
+                });
+                
+                console.log("✅ Dados salvos no banco");
+                
+                mostrarMensagem("✅ Admin criado com sucesso! Recarregando...", 'success');
+                setTimeout(() => window.location.reload(), 2000);
+                
+            } catch (error) {
+                console.error("❌ Erro ao criar admin:", error);
+                
+                if (error.code === 'auth/email-already-in-use') {
+                    mostrarMensagem("⚠️ Admin já existe. Tentando fazer login...", 'warning');
+                    
+                    await firebase.auth().signInWithEmailAndPassword(email, senha);
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    mostrarMensagem(`❌ Erro: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        async function testarFirebaseManual() {
+            console.log("🧪 Testando Firebase manualmente...");
+            
+            const resultados = [];
+            
+            if (typeof firebase === 'undefined') {
+                resultados.push("❌ Firebase SDK não carregado");
+            } else {
+                resultados.push("✅ Firebase SDK carregado");
+            }
+            
+            if (typeof firebase.auth === 'undefined') {
+                resultados.push("❌ Firebase Auth não disponível");
+            } else {
+                resultados.push("✅ Firebase Auth disponível");
+            }
+            
+            if (typeof firebase.database === 'undefined') {
+                resultados.push("❌ Firebase Database não disponível");
+            } else {
+                resultados.push("✅ Firebase Database disponível");
+            }
+            
+            try {
+                const connectedRef = firebase.database().ref('.info/connected');
+                connectedRef.on('value', (snap) => {
+                    resultados.push(snap.val() ? "✅ Conectado ao Firebase" : "❌ Desconectado do Firebase");
+                    alert("Resultados do teste:\n\n" + resultados.join('\n'));
+                });
+            } catch (error) {
+                resultados.push(`❌ Erro de conexão: ${error.message}`);
+                alert("Resultados do teste:\n\n" + resultados.join('\n'));
+            }
+        }
+
+        // ========== OUTRAS FUNÇÕES ==========
+        async function exportarDados() {
+            try {
+                const dados = await admin.exportarDados();
+                const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_armario_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                
+                URL.revokeObjectURL(url);
+                mostrarMensagem('✅ Dados exportados com sucesso!', 'success');
+            } catch (error) {
+                mostrarMensagem('❌ Erro ao exportar dados: ' + error.message, 'error');
+            }
+        }
+
+        function limparSistema() {
+            if (confirm('⚠️ ATENÇÃO: Isso irá apagar TODOS os dados do Firebase!\n\nEsta ação NÃO PODE ser desfeita.\n\nTem certeza?')) {
+                mostrarMensagem('⚠️ Limpeza do sistema em desenvolvimento...', 'warning');
+            }
+        }
+
         function sair() {
-            localStorage.removeItem('usuario_logado');
+            if (firebase.auth) {
+                firebase.auth().signOut();
+            }
             window.location.href = 'index.html';
         }
     </script>
